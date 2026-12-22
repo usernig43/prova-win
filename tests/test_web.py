@@ -35,7 +35,8 @@ def test_report(web, language, expected):
 
 
 def test_pdf(web):
-    pytest.importorskip("weasyprint", exc_type=OSError, reason="Pango non installato")
+    if not (report.WINDOWS and report.windows_browser()):
+        pytest.importorskip("weasyprint", exc_type=OSError, reason="Pango non installato")
     response = web.post(f"/cve/{REACT}/report", data={"format": "pdf"})
     assert response.status_code == 200 and response.content.startswith(b"%PDF")
 
@@ -200,12 +201,11 @@ def test_sorting(web):
 
 
 def test_windows_pdf_uses_the_browser(web, tmp_path, monkeypatch):
-    """Senza Pango, su Windows il PDF nasce dalla stampa di Edge: qui si controlla il comando, senza avviarlo."""
+    """Su Windows il PDF nasce dalla stampa di Edge: qui si controlla il comando, senza avviarlo."""
     edge = tmp_path / "Microsoft" / "Edge" / "Application" / "msedge.exe"
     edge.parent.mkdir(parents=True)
     edge.touch()
     monkeypatch.setenv("ProgramFiles(x86)", str(tmp_path))
-    monkeypatch.setitem(sys.modules, "weasyprint", None)
     monkeypatch.setattr(report, "WINDOWS", True)
     seen = []
 

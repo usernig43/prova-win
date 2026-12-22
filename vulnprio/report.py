@@ -151,15 +151,11 @@ def browser_pdf(html: str, folder: Path, browser: Path) -> bytes:
 
 def render_pdf(html: str, template: str) -> bytes:
     folder = (settings.TEMPLATES_DIR / template).resolve()
-    # Import qui: WeasyPrint richiede librerie di sistema (Pango) che fuori da Docker possono mancare.
-    try:
-        import weasyprint
-        from weasyprint.urls import URLFetcher, URLFetchingError
-    except (OSError, ImportError):
-        browser = windows_browser() if WINDOWS else None
-        if not browser:
-            raise
+    if WINDOWS and (browser := windows_browser()):
         return browser_pdf(html, folder, browser)
+    # Import qui: WeasyPrint richiede librerie di sistema (Pango) che fuori da Docker possono mancare.
+    import weasyprint
+    from weasyprint.urls import URLFetcher, URLFetchingError
 
     class LocalOnly(URLFetcher):
         """Nessuna richiesta di rete: si leggono solo file dentro la cartella del template."""

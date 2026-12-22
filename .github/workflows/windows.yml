@@ -65,7 +65,7 @@ jobs:
         working-directory: ${{ env.CARTELLA }}
         run: |
           $env:PYTHONUTF8 = "1"
-          $second = "" | cmd /c avvia.cmd | Out-String
+          $second = "" | cmd /c "avvia.cmd 2>&1" | Out-String
           if ($second -notmatch "in uso") { $second; throw "il secondo avvio non è stato rifiutato" }
           $before = (Invoke-RestMethod http://localhost:8080/health).vulnerabilities
           Stop-Process -Force (Get-NetTCPConnection -LocalPort 8080 -State Listen).OwningProcess
@@ -77,6 +77,7 @@ jobs:
           $after = (Invoke-RestMethod http://localhost:8080/health).vulnerabilities
           "Vulnerabilità prima $before, dopo il riavvio $after"
           if ($after -lt $before) { throw "dati persi" }
+          exit 0
       - name: Componenti con vulnerabilità note
         working-directory: ${{ env.CARTELLA }}
         run: |
@@ -84,6 +85,9 @@ jobs:
           $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
           # CVE-2026-137940 (Pillow): senza correzione disponibile; riguarda ImageMath, che qui non è usato.
           uv run --frozen pip-audit --ignore-vuln CVE-2026-137940
+      - name: TEMP pdf
+        if: matrix.os == 'windows-11-arm'
+        run: '"PDF64:" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\report\report.pdf"))'
       - name: Messaggi del sistema
         if: always()
         run: Get-Content "$env:RUNNER_TEMP\avvio*.txt" -ErrorAction SilentlyContinue
