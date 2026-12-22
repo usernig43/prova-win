@@ -61,7 +61,7 @@ def loaded() -> bool:
 
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    wait("l'interfaccia risponde", lambda: web.get("/health").status_code == 200, 10)
+    wait("l'interfaccia risponde", lambda: web.get("/health").status_code == 200, 2)
     wait("tutte le fonti caricate", loaded, 45)
     total = web.get("/health").json()["vulnerabilities"]
     expect(f"archivio con {total} vulnerabilità", total > 10_000)

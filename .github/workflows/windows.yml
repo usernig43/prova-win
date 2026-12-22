@@ -32,13 +32,17 @@ jobs:
             python -m pip install --quiet uv
           }
           "S" | Set-Content "$env:RUNNER_TEMP\risposta.txt" -Encoding ascii
-          Start-Process "$env:CARTELLA\avvia.cmd" -WindowStyle Hidden -RedirectStandardInput "$env:RUNNER_TEMP\risposta.txt" `
-            -RedirectStandardOutput "$env:RUNNER_TEMP\avvio.txt" -RedirectStandardError "$env:RUNNER_TEMP\errori.txt"
+          # Processo separato dal passaggio, altrimenti GitHub lo chiude alla fine del passaggio. Python si scarica, come su un PC che non lo ha.
+          @"
+          @set UV_PYTHON_PREFERENCE=only-managed
+          @"$env:CARTELLA\avvia.cmd" < "$env:RUNNER_TEMP\risposta.txt" > "$env:RUNNER_TEMP\avvio%1.txt" 2>&1
+          "@ | Set-Content "$env:RUNNER_TEMP\doppio-clic.cmd" -Encoding ascii
+          Invoke-CimMethod Win32_Process Create -Arguments @{ CommandLine = "cmd /c $env:RUNNER_TEMP\doppio-clic.cmd 1" } | Out-Null
           foreach ($i in 1..120) {
             Start-Sleep 5
             try { Invoke-WebRequest http://localhost:8080/health -TimeoutSec 5 | Out-Null; "Risponde dopo $($i * 5) s"; exit 0 } catch {}
           }
-          Get-Content "$env:RUNNER_TEMP\avvio.txt", "$env:RUNNER_TEMP\errori.txt"
+          Get-Content "$env:RUNNER_TEMP\avvio1.txt"
           exit 1
       - name: Percorso di uv
         run: |
@@ -68,8 +72,7 @@ jobs:
           Start-Sleep 10
           $left = Get-CimInstance Win32_Process -Filter "Name like 'python%'" | Where-Object CommandLine -match "spawn_main|vulnprio"
           if ($left) { $left | Select-Object ProcessId, CommandLine | Format-List; throw "la raccolta è rimasta accesa" }
-          Start-Process "$env:CARTELLA\avvia.cmd" -WindowStyle Hidden -RedirectStandardInput "$env:RUNNER_TEMP\risposta.txt" `
-            -RedirectStandardOutput "$env:RUNNER_TEMP\avvio2.txt" -RedirectStandardError "$env:RUNNER_TEMP\errori2.txt"
+          Invoke-CimMethod Win32_Process Create -Arguments @{ CommandLine = "cmd /c $env:RUNNER_TEMP\doppio-clic.cmd 2" } | Out-Null
           Start-Sleep 25
           $after = (Invoke-RestMethod http://localhost:8080/health).vulnerabilities
           "Vulnerabilità prima $before, dopo il riavvio $after"
@@ -83,7 +86,7 @@ jobs:
           uv run --frozen pip-audit --ignore-vuln CVE-2026-137940
       - name: Messaggi del sistema
         if: always()
-        run: Get-Content "$env:RUNNER_TEMP\avvio*.txt", "$env:RUNNER_TEMP\errori*.txt" -ErrorAction SilentlyContinue
+        run: Get-Content "$env:RUNNER_TEMP\avvio*.txt" -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v7
         if: always()
         with:
