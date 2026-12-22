@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Le mie tecnologie{% endblock %}
+{% block main %}
+<h1>Le mie tecnologie</h1>
+<p class="lead">Le vulnerabilità che riguardano questi produttori o prodotti ricevono {{ boost }} punti in più e il segno “In uso”. Per un confronto preciso sulle versioni usa <a href="/sbom">SBOM</a>.</p>
+{% if pending %}<p class="note">Ricalcolo delle priorità in corso. Ricarica la pagina tra poco.</p>{% endif %}
+<form method="post" action="/watchlist"><label for="terms">Un nome per riga, per esempio wordpress, fortinet, exchange server</label>
+<textarea id="terms" name="terms" rows="12">{{ terms|join('\n') }}</textarea><button class="main">Salva</button></form>
+{% if terms and not pending %}<p><a href="/?watched=1">{{ matched }} vulnerabilità corrispondenti</a></p>{% endif %}
+{% endblock %}

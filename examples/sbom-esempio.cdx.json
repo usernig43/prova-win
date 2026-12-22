@@ -1,0 +1,121 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "metadata": {
+  "component": {
+   "name": "Applicazione di esempio"
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+   "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"
+  },
+  {
+   "type": "library",
+   "name": "pkg:maven/org.springframework/spring-beans@5.3.17",
+   "purl": "pkg:maven/org.springframework/spring-beans@5.3.17"
+  },
+  {
+   "type": "library",
+   "name": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.9.8",
+   "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.9.8"
+  },
+  {
+   "type": "library",
+   "name": "pkg:maven/org.apache.struts/struts2-core@2.5.16",
+   "purl": "pkg:maven/org.apache.struts/struts2-core@2.5.16"
+  },
+  {
+   "type": "library",
+   "name": "pkg:npm/lodash@4.17.15",
+   "purl": "pkg:npm/lodash@4.17.15"
+  },
+  {
+   "type": "library",
+   "name": "pkg:npm/next@14.1.0",
+   "purl": "pkg:npm/next@14.1.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:npm/axios@0.21.0",
+   "purl": "pkg:npm/axios@0.21.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:npm/%40babel/traverse@7.22.0",
+   "purl": "pkg:npm/%40babel/traverse@7.22.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:pypi/requests@2.19.0",
+   "purl": "pkg:pypi/requests@2.19.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:pypi/Django@3.2.5",
+   "purl": "pkg:pypi/Django@3.2.5"
+  },
+  {
+   "type": "library",
+   "name": "pkg:pypi/Pillow@9.0.0",
+   "purl": "pkg:pypi/Pillow@9.0.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:golang/golang.org/x/net@v0.10.0",
+   "purl": "pkg:golang/golang.org/x/net@v0.10.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:golang/github.com/gin-gonic/gin@v1.7.0",
+   "purl": "pkg:golang/github.com/gin-gonic/gin@v1.7.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:nuget/Newtonsoft.Json@12.0.1",
+   "purl": "pkg:nuget/Newtonsoft.Json@12.0.1"
+  },
+  {
+   "type": "library",
+   "name": "pkg:nuget/System.Text.Json@8.0.0",
+   "purl": "pkg:nuget/System.Text.Json@8.0.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:gem/rails@6.1.0",
+   "purl": "pkg:gem/rails@6.1.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:gem/nokogiri@1.13.0",
+   "purl": "pkg:gem/nokogiri@1.13.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:cargo/tokio@1.8.0",
+   "purl": "pkg:cargo/tokio@1.8.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:cargo/openssl@0.10.40",
+   "purl": "pkg:cargo/openssl@0.10.40"
+  },
+  {
+   "type": "library",
+   "name": "pkg:composer/symfony/http-kernel@v4.4.0",
+   "purl": "pkg:composer/symfony/http-kernel@v4.4.0"
+  },
+  {
+   "type": "library",
+   "name": "pkg:composer/laravel/framework@8.40.0",
+   "purl": "pkg:composer/laravel/framework@8.40.0"
+  },
+  {
+   "type": "library",
+   "name": "curl",
+   "purl": "pkg:deb/debian/curl@7.88"
+  }
+ ]
+}

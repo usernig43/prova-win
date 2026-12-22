@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Priorità vulnerabilità{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="bar">
+  <a class="name" href="/">Priorità vulnerabilità</a>
+  <nav><a href="/">Elenco</a><a href="/watchlist">Le mie tecnologie</a><a href="/sbom">SBOM</a><a href="/sources">Fonti</a></nav>
+  <form action="/" role="search"><label class="sr" for="find">Cerca una CVE, un produttore o un prodotto</label>
+    <input id="find" name="q" type="search" placeholder="CVE, produttore o prodotto" value="{{ active.q if active else '' }}"><button>Cerca</button></form>
+</header>
+<main id="main">{% block main %}{% endblock %}</main>
+</body>
+</html>

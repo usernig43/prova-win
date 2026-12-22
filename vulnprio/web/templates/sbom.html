@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}SBOM{% endblock %}
+{% block main %}
+<h1>SBOM</h1>
+<p class="lead">Carica l'elenco dei componenti di un'applicazione: vedrai solo le vulnerabilità che colpiscono le versioni che usi, con la versione a cui aggiornare. Il confronto avviene su questo computer.</p>
+{% if error %}<p class="note bad">{{ error }}</p>{% endif %}
+{% if not ready %}<p class="note">Gli avvisi sui pacchetti si stanno ancora caricando. Puoi già caricare un SBOM: il confronto si completa da solo.</p>{% endif %}
+<form class="filters" method="post" action="/sbom" enctype="multipart/form-data">
+  <label>File CycloneDX o SPDX in JSON <input type="file" name="file" accept=".json,application/json" required></label>
+  <label>Nome <input name="name" maxlength="120" placeholder="Facoltativo"></label>
+  <button class="main">Carica e confronta</button>
+</form>
+{% if sboms %}<div class="scroll"><table><thead><tr><th>Applicazione</th><th>Caricato il</th><th class="num">Componenti</th><th class="num">Non confrontabili</th><th class="num">P1</th><th class="num">P2</th><th class="num">Vulnerabilità</th><th><span class="sr">Azioni</span></th></tr></thead><tbody>
+{% for s in sboms %}<tr><td><a href="/sbom/{{ s.id }}"><b>{{ s.name }}</b></a><br><small class="muted">{{ s.format }}</small></td><td>{{ s.uploaded_at[:10] }}</td><td class="num">{{ s.components }}</td><td class="num">{{ s.skipped }}</td><td class="num">{{ s.p1 }}</td><td class="num">{{ s.p2 }}</td><td class="num">{{ s.total }}</td>
+<td><form method="post" action="/sbom/{{ s.id }}/delete"><button aria-label="Elimina {{ s.name }}">Elimina</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">Nessun SBOM caricato. Puoi crearne uno con Syft, Trivy, cdxgen o dalla pagina Dependency graph di GitHub.</p>{% endif %}
+<p class="muted">Pacchetti confrontabili: npm, PyPI, Maven, Go, NuGet, RubyGems, crates.io, Packagist. I pacchetti del sistema operativo (per esempio deb, rpm, apk) non sono ancora coperti e risultano tra i non confrontabili.</p>
+{% endblock %}

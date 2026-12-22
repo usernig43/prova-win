@@ -1,0 +1,138 @@
+{#- Template di report predefinito (senza brand). Riceve: ctx (contratto dati), score, radar, t (etichette), cfg (template.yaml), css -#}
+{%- set L = t -%}
+<!DOCTYPE html>
+<html lang="{{ cfg.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ ctx.report_type }} {{ ctx.vuln.id }}</title>
+<style>{{ css }}
+:root{--accent:{{ cfg.branding.accent }}}</style>
+</head>
+<body>
+<div class="page">
+<header class="top">
+  {%- if logo %}<img class="logo" src="{{ logo }}" alt="">{% endif %}
+  {%- if cfg.branding.organization %}<p class="kind">{{ cfg.branding.organization }}</p>{% endif %}
+  <p class="kind">{{ ctx.report_type }}</p>
+  <h1>{{ ctx.vuln.id }}</h1>
+  <p class="sub">{{ ctx.vuln.title }}</p>
+  <div class="tags">
+    <span class="tag tlp">{{ ctx.classification or cfg.default_classification }}</span>
+    <span class="tag">{{ score.tier.id }} · {{ score.tier.label[cfg.language] }}</span>
+    {%- if ctx.cvss %}<span class="tag">CVSS {{ ctx.cvss.score }} {{ ctx.cvss.severity }}</span>{% endif %}
+    {%- if ctx.kev.euvd and ctx.kev.euvd.listed %}<span class="tag">EUVD</span>{% endif %}
+    {%- if ctx.kev.cisa.listed %}<span class="tag">CISA KEV</span>{% endif %}
+    {%- for a in ctx.vuln.aliases[:1] %}<span class="tag">{{ a }}</span>{% endfor %}
+  </div>
+</header>
+
+{%- if ctx.vuln.state == 'REJECTED' %}
+<p class="warn"><b>{{ L.rejected }}</b></p>
+{%- endif %}
+{%- for s in cfg.sections %}
+{%- if s == 'summary' %}
+<h2>{{ L.summary }}</h2>
+<p>{{ ctx.summary }}</p>
+
+{%- elif s == 'priority' %}
+<h2>{{ L.priority }}</h2>
+<div class="hero">
+  <div class="score"><div class="n">{{ score.total }}</div><div class="of">/ 100</div>
+    <span class="badge {{ score.tier.id }}">{{ score.tier.id }} · {{ score.tier.label[cfg.language] }}</span>
+    <div class="of" style="margin-top:6px">SLA {{ score.tier.sla[cfg.language] }}</div></div>
+  <div>
+  {%- for c in score.components %}
+    <div class="bar"><span>{{ L.components[c.key] }}</span><span class="track"><span class="fill" style="display:block;width:{{ c.pct }}%"></span></span><span class="pts">{{ c.points|round(1)|string|replace('.0','') }}/{{ c.max }}</span><span class="why">{{ c.reason }}</span></div>
+  {%- endfor %}
+  </div>
+</div>
+{%- if score.raised %}<p class="warn">{{ L.raised }}</p>{% endif %}
+
+{%- elif s == 'details' %}
+<h2>{{ L.details }}</h2>
+<div class="facts">
+  <div class="fact"><div class="l">CVSS{% if ctx.cvss %} {{ ctx.cvss.version }}{% endif %}</div><div class="v">{% if ctx.cvss %}{{ ctx.cvss.score }} {{ ctx.cvss.severity|title }}{% else %}n/a{% endif %}</div></div>
+  <div class="fact"><div class="l">EPSS</div><div class="v">{% if ctx.epss %}{{ num('%.1f', ctx.epss.score*100) }}%{% else %}n/a{% endif %}</div></div>
+  <div class="fact"><div class="l">{{ L.epss_percentile }}</div><div class="v">{% if ctx.epss %}{{ num('%.2f', ctx.epss.percentile*100) }}{% else %}n/a{% endif %}</div></div>
+  <div class="fact"><div class="l">CWE</div><div class="v">{{ ctx.vuln.cwe[0].id if ctx.vuln.cwe else 'n/a' }}</div></div>
+</div>
+<div class="scroll"><table class="kv"><tbody>
+  <tr><td>{{ L.vendor_product }}</td><td>{{ ctx.vuln.vendor }} · {{ ctx.vuln.product }}</td></tr>
+  <tr><td>{{ L.rce }}</td><td>{% if ctx.vuln.rce %}<span class="yes">{{ L.yes }}</span>{% if ctx.vuln.auth_required == false %}, {{ L.no_auth }}{% endif %}{% else %}{{ L.not_indicated }}{% endif %}</td></tr>
+  <tr><td>{{ L.weakness }}</td><td>{% for w in ctx.vuln.cwe %}{{ w.id }} {{ w.name }}{% if not loop.last %}; {% endif %}{% else %}n/a{% endfor %}</td></tr>
+  {% if ctx.cvss %}<tr><td>{{ L.cvss_vector }}</td><td><code>{{ ctx.cvss.vector }}</code> <span class="na">({{ ctx.cvss.source }})</span></td></tr>{% endif %}
+  {%- if ctx.ssvc %}<tr><td>SSVC ({{ ctx.ssvc.source }})</td><td>Exploitation: {{ ctx.ssvc.exploitation }} · Automatable: {{ ctx.ssvc.automatable }} · Technical impact: {{ ctx.ssvc.technical_impact }}</td></tr>{% endif %}
+  <tr><td>{{ L.published_updated }}</td><td>{{ ctx.vuln.published }} / {{ ctx.vuln.updated }}</td></tr>
+  <tr><td>{{ L.description }}</td><td>{{ ctx.vuln.description }}</td></tr>
+</tbody></table></div>
+
+{%- elif s == 'exploitation' %}
+<h2>{{ L.exploitation }}</h2>
+<div class="scroll"><table class="kv"><tbody>
+  <tr><td>{{ L.in_the_wild }}</td><td>{% if ctx.kev.cisa.listed or ctx.kev.euvd.listed or (ctx.ssvc and ctx.ssvc.exploitation=='active') %}<span class="yes">{% if ctx.kev.cisa.listed %}{{ L.confirmed }}{% elif ctx.kev.euvd.listed %}{{ L.confirmed_euvd }}{% else %}{{ L.single_source }}{% endif %}</span>{% else %}{{ L.no_evidence }}{% endif %}</td></tr>
+  {%- if ctx.kev.cisa.listed %}
+  <tr><td>CISA KEV</td><td>{{ L.kev_added }} {{ ctx.kev.cisa.date_added }}, {{ L.kev_due }} {{ ctx.kev.cisa.due_date }}. {{ L.ransomware }}: <b>{{ L.ransomware_values[ctx.kev.cisa.ransomware] or ctx.kev.cisa.ransomware }}</b>. {{ ctx.kev.cisa.notes }}</td></tr>
+  {%- endif %}
+  <tr><td>{{ L.maturity }}</td><td><b>{{ L.maturity_values[ctx.exploits.maturity] }}</b> · {{ ctx.exploits.github_repo_count }} {{ L.repos }}</td></tr>
+</tbody></table></div>
+{%- if ctx.exploits['items'] %}
+<div class="scroll"><table><thead><tr><th>{{ L.type }}</th><th>{{ L.exploit }}</th></tr></thead><tbody>
+{%- for e in ctx.exploits['items'] %}<tr><td>{{ e.type }}</td><td><a href="{{ e.url }}">{{ e.name }}</a></td></tr>{% endfor %}
+</tbody></table></div>
+<p class="warn">{{ L.poc_warning }}</p>
+{%- endif %}
+
+{%- elif s == 'affected' %}
+<h2>{{ L.affected }}</h2>
+<div class="scroll"><table><thead><tr><th>{{ L.product }}</th><th>{{ L.affected_versions }}</th><th>{{ L.fixed_versions }}</th></tr></thead><tbody>
+{%- for a in ctx.affected %}<tr><td>{{ a.product }}</td><td>{{ a.affected }}</td><td>{{ a.fixed }}</td></tr>{% else %}<tr><td colspan="3" class="na">{{ L.not_indicated }}</td></tr>{% endfor %}
+</tbody></table></div>
+
+{%- elif s == 'cvss' and radar %}
+<h2>{{ L.cvss }}</h2>
+<div class="cvss">
+  <div class="scroll"><table class="kv"><tbody>
+  {%- for m in radar.metrics %}<tr><td>{{ m.label }}</td><td>{{ m.text }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <svg viewBox="-130 -120 260 240" role="img" aria-label="CVSS radar chart">
+    {%- for r in [0.33,0.66,1] %}<polygon points="{{ radar.ring(r) }}" fill="none" stroke="#d9dcdf"/>{% endfor %}
+    {%- for m in radar.metrics %}<line x1="0" y1="0" x2="{{ m.ax }}" y2="{{ m.ay }}" stroke="#d9dcdf"/>
+    <text x="{{ m.lx }}" y="{{ m.ly }}" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b616b">{{ m.key }}</text>{% endfor %}
+    <polygon points="{{ radar.shape }}" fill="{{ cfg.branding.accent }}" fill-opacity=".28" stroke="{{ cfg.branding.accent }}" stroke-width="2"/>
+  </svg>
+</div>
+
+{%- elif s == 'findings' %}
+<h2>{{ L.findings }}</h2>
+<ol class="find">{% for f in ctx.key_findings %}<li>{{ f }}</li>{% endfor %}</ol>
+
+{%- elif s == 'actions' %}
+<h2>{{ L.actions }}</h2>
+{%- for k in ['remediation','mitigation','detection'] if ctx.actions[k] %}
+<h3>{{ L[k] }}</h3><ul>{% for a in ctx.actions[k] %}<li>{{ a }}</li>{% endfor %}</ul>
+{%- endfor %}
+
+{%- elif s == 'sources' %}
+<h2>{{ L.sources }}</h2>
+<div class="scroll"><table><thead><tr><th>{{ L.source }}</th><th>{{ L.what_it_says }}</th><th>{{ L.status }}</th></tr></thead><tbody>
+{%- for src in ctx.sources %}<tr><td>{{ src.name }}</td><td>{{ src.says }}</td><td>{% if src.agrees is none %}<span class="na">{{ L.no_opinion }}</span>{% elif src.agrees %}<span class="ok">{{ L.consistent }}</span>{% else %}<span class="yes">{{ L.conflict }}</span>{% endif %}{% if src.fetched %}<br><span class="na">{{ src.fetched }}</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+
+{%- elif s == 'timeline' %}
+<h2>{{ L.timeline }}</h2>
+<div class="tl">{% for e in ctx.timeline %}<div><b>{{ e.date }}</b> {{ e.event }}</div>{% endfor %}</div>
+
+{%- elif s == 'references' %}
+<h2>{{ L.references }}</h2>
+<ul>{% for r in ctx.references %}<li><a href="{{ r.url }}">{{ r.label }}</a> <span class="na">{{ r.url }}</span></li>{% endfor %}</ul>
+{%- endif %}
+{%- endfor %}
+
+<footer>
+  <p><b>{{ ctx.classification or cfg.default_classification }}</b>{% if (ctx.classification or cfg.default_classification) == 'TLP:CLEAR' %}: {{ L.tlp_clear }}{% elif 'AMBER' in (ctx.classification or cfg.default_classification) %}: {{ L.tlp_amber }}{% endif %}</p>
+  <p>{{ cfg.branding.footer_note or L.footer_note }} {{ L.generated }} {{ ctx.generated_at }} · template {{ cfg.name }} v{{ cfg.version }} · {{ L.model }} v0.1. EPSS: FIRST.org.</p>
+</footer>
+</div>
+</body>
+</html>

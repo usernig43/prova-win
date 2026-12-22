@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ cve_id }}{% endblock %}
+{% block main %}
+<h1>{{ cve_id }}</h1>
+{% if queued and queued.error == 'not found' %}<p>CVE.org non ha un record per questo identificativo. Controlla che sia scritto correttamente; se è stata pubblicata da poco, riprova.</p>
+<form method="post" action="/requests"><input type="hidden" name="cve_id" value="{{ cve_id }}"><button>Riprova</button></form>
+{% elif queued and not queued.error %}<p>Richiesta inviata. Il record arriva di solito entro pochi secondi, o alla fine dell'aggiornamento se ce n'è uno in corso. <a href="/?q={{ cve_id }}">Controlla ora</a></p>
+{% else %}<p>Non è nell'archivio, che raccoglie le CVE con segnali di rischio. Puoi scaricarla da CVE.org e valutarla comunque.</p>
+<form method="post" action="/requests"><input type="hidden" name="cve_id" value="{{ cve_id }}"><button class="main">Scarica e valuta</button></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block head %}{% if sync_status in ('running', 'requested') %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block main %}
+{% if loading %}<p class="note">Primo caricamento in corso: l'elenco si completa in alcuni minuti, partendo dalle CVE più recenti. Ricarica la pagina per vedere le novità.</p>{% endif %}
+{% for s in problems %}<p class="note bad">{{ s.label }}: ultimo aggiornamento non riuscito. {% if s.last_success %}Sono in uso i dati del {{ s.last_success[:10] }}.{% else %}Nessun dato disponibile.{% endif %} <a href="/sources">Dettagli</a></p>{% endfor %}
+
+<div class="head"><div>
+<h1>Vulnerabilità da gestire per prime</h1>
+<p class="lead">{{ new_kev }} nuove vulnerabilità con sfruttamento confermato da CISA negli ultimi 7 giorni.{% if last_sync %} Dati aggiornati al {{ last_sync[:16]|replace('T', ', ore ') }} UTC.{% endif %}</p></div>
+<form method="post" action="/sync" class="sync">{% if sync_status == 'running' %}<button disabled>Aggiornamento in corso…</button><small class="muted">Iniziato alle {{ sync_started[11:16] }} UTC. La pagina si ricarica da sola.</small>
+{% elif sync_status == 'requested' %}<button disabled>Aggiornamento richiesto…</button><small class="muted">Parte entro pochi secondi.</small>
+{% else %}<button class="main">Aggiorna ora</button><small class="muted">{% if sync_status == 'stuck' %}L'ultimo aggiornamento si è interrotto o non è partito: il processo di raccolta sembra fermo.{% else %}Altrimenti, automatico ogni {{ interval }} minuti.{% endif %}</small>{% endif %}</form></div>
+
+<div class="tiers">
+{% for t in tiers %}<a class="tier {{ t.id }}{% if active.tier == t.id %} on{% endif %}" href="{{ link(tier='' if active.tier == t.id else t.id) }}" {% if active.tier == t.id %}aria-current="true"{% endif %}>
+  <b>{{ t.id }}</b><span class="n">{{ '{:,}'.format(counts.get(t.id, 0)).replace(',', '.') }}</span><span>{{ t.sla.it }}</span></a>{% endfor %}
+</div>
+
+<form class="filters" action="/">
+  {% if active.tier %}<input type="hidden" name="tier" value="{{ active.tier }}">{% endif %}
+  {% if active.sort %}<input type="hidden" name="sort" value="{{ active.sort }}"><input type="hidden" name="dir" value="{{ active.dir or '' }}">{% endif %}
+  {% if active.q %}<input type="hidden" name="q" value="{{ active.q }}">{% endif %}
+  <label>Periodo <select name="days">{% for v, l in [('7', 'Ultimi 7 giorni'), ('30', 'Ultimi 30 giorni'), ('90', 'Ultimi 90 giorni'), ('365', 'Ultimo anno'), ('0', 'Sempre')] %}<option value="{{ v }}"{% if active.days == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Exploit <select name="exploit"><option value="">Tutti</option><option value="any"{% if active.exploit == 'any' %} selected{% endif %}>Con exploit pubblico</option>{% for k, l in EXPLOITS.items() %}<option value="{{ k }}"{% if active.exploit == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="check"><input type="checkbox" name="kev" value="1"{% if active.kev %} checked{% endif %}> Sfruttamento confermato</label>
+  <label class="check"><input type="checkbox" name="watched" value="1"{% if active.watched %} checked{% endif %}> Solo le mie tecnologie</label>
+  <button>Applica</button>
+  {% if filtered %}<a href="/">Azzera filtri</a>{% endif %}
+  <a class="right" href="/export.csv?{{ export }}">Esporta CSV</a>
+</form>
+
+<p class="count">{{ '{:,}'.format(total).replace(',', '.') }} risultati{% if active.q %} per “{{ active.q }}”{% endif %}{% if active.tier %} in {{ active.tier }}{% endif %}.{% if older_p1 and (not active.tier or active.tier == 'P1') %} P1 senza novità nel periodo scelto: {{ '{:,}'.format(older_p1).replace(',', '.') }}. <a href="{{ link(tier='P1', days='0') }}">Mostra tutte le P1</a>{% endif %}</p>
+{% if rows %}
+<div class="scroll"><table class="list">
+<thead><tr>{% for key, label, kind in [('priority', 'Priorità', ''), ('cve', 'Vulnerabilità', ''), ('evidence', 'Evidenze', ''), ('cvss', 'CVSS', 'num'), ('epss', 'EPSS', 'num'), ('activity', 'Ultimo evento', '')] %}
+<th class="sort {{ kind }}"{% if sorted_by == key %} aria-sort="{{ 'ascending' if ascending else 'descending' }}"{% endif %}><a href="{{ sort_link(key) }}" title="Ordina per {{ label }}">{{ label }}&nbsp;<span aria-hidden="true">{{ '↕' if sorted_by != key else '▲' if ascending else '▼' }}</span></a></th>{% endfor %}<th><span class="sr">Report</span></th></tr></thead>
+<tbody>
+{% for r in rows %}<tr>
+  <td><span class="badge {{ r.tier }}">{{ r.tier }}</span> <b class="pts">{{ r.score }}</b></td>
+  <td><a href="/cve/{{ r.id }}"><b>{{ r.id }}</b></a> <span class="muted">{{ product_name(r.vendor, r.product)|truncate(70) }}</span><br>{{ r.title|truncate(130) }}</td>
+  <td class="ev">{% if r.kev or r.euvd %}<span class="ev1">Sfruttata</span>{% elif r.ssvc_exploitation == 'active' %}<span class="ev1">Da confermare</span>{% endif %}{% if r.ransomware %}<span class="ev1">Ransomware</span>{% endif %}{% for e in r.exploit_sources.split(',') if e %}<span>{{ EXPLOITS[e] }}</span>{% endfor %}{% if r.watched %}<span class="mine">In uso</span>{% endif %}</td>
+  <td class="num">{{ r.cvss_score if r.cvss_score is not none else '–' }}</td>
+  <td class="num">{{ epss_text(r.epss) if r.epss is not none else '–' }}</td>
+  <td class="nowrap">{{ r.activity }}</td>
+  <td><form method="post" action="/cve/{{ r.id }}/report" target="_blank"><button aria-label="Genera report per {{ r.id }}">Genera report</button></form></td>
+</tr>{% endfor %}
+</tbody></table></div>
+<nav class="pager" aria-label="Pagine">
+  {% if page > 1 %}<a href="{{ link(page=page - 1) }}">Precedente</a>{% endif %}
+  <span>Pagina {{ page }} di {{ pages }}</span>
+  {% if page < pages %}<a href="{{ link(page=page + 1) }}">Successiva</a>{% endif %}
+</nav>
+{% elif active.watched and not has_watchlist %}<p class="empty">Non hai ancora indicato le tecnologie che usi. <a href="/watchlist">Aggiungile</a> per vedere qui le vulnerabilità che ti riguardano.</p>
+{% else %}<p class="empty">Nessuna vulnerabilità corrisponde ai filtri. <a href="/">Azzera filtri</a></p>{% endif %}
+{% endblock %}

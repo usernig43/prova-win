@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ ctx.vuln.id }}{% endblock %}
+{% block main %}
+<p><a href="/">Torna all'elenco</a></p>
+<h1>{{ ctx.vuln.id }}</h1>
+<p class="lead">{{ ctx.vuln.title }}</p>
+{% if ctx.vuln.state == 'REJECTED' %}<p class="note bad">Questa CVE è stata ritirata da CVE.org e non compare nell'elenco.</p>{% endif %}
+<div class="cols">
+<div>
+  <p>{{ ctx.summary }}</p>
+  <h2>Perché questa priorità</h2>
+  <div class="why"><div class="big"><b>{{ score.total }}</b><span class="badge {{ score.tier.id }}">{{ score.tier.id }}</span><span>{{ score.tier.label.it }}: {{ score.tier.sla.it }}</span></div>
+  <div>{% for c in score.components %}<div class="meter"><span>{{ L.components[c.key] }}</span><span class="track"><span style="width:{{ c.pct }}%"></span></span><span class="num">{{ c.points|round(1)|string|replace('.0', '') }}/{{ c.max }}</span><small>{{ c.reason }}</small></div>{% endfor %}
+  {% if score.raised %}<p class="muted">Fascia alzata a {{ score.tier.id }}: lo sfruttamento è confermato.</p>{% endif %}</div></div>
+  <h2>{{ L.affected }}</h2>
+  <div class="scroll"><table><thead><tr><th>Prodotto</th><th>Versioni vulnerabili</th><th>Versioni corrette</th></tr></thead><tbody>
+  {% for a in ctx.affected %}<tr><td>{{ a.product }}</td><td>{{ a.affected }}</td><td>{{ a.fixed }}</td></tr>{% else %}<tr><td colspan="3">Non indicati dalle fonti</td></tr>{% endfor %}</tbody></table></div>
+  <h2>Exploit pubblici</h2>
+  {% if ctx.exploits['items'] %}<p class="note bad">{{ L.poc_warning }}</p>
+  <ul>{% for e in ctx.exploits['items'] %}<li>{{ e.type }}: <a href="{{ e.url }}" rel="noreferrer noopener">{{ e.name }}</a></li>{% endfor %}</ul>
+  {% if ctx.exploits.github_repo_count > 8 %}<p class="muted">In totale {{ ctx.exploits.github_repo_count }} repository GitHub citano questa CVE.</p>{% endif %}
+  {% else %}<p>Nessuno trovato nelle fonti consultate.</p>{% endif %}
+  <h2>{{ L.sources }}</h2>
+  <div class="scroll"><table><thead><tr><th>Fonte</th><th>Cosa riporta</th><th>Esito</th></tr></thead><tbody>
+  {% for s in ctx.sources %}<tr><td>{{ s.name }}</td><td>{{ s.says }}</td><td>{{ L.no_opinion if s.agrees is none else L.consistent if s.agrees else L.conflict }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<aside>
+  <form class="panel" method="post" action="/cve/{{ ctx.vuln.id }}/report" target="_blank">
+    <h2>Genera report</h2>
+    <label>Formato <select name="format"><option value="pdf">PDF</option><option value="html">HTML</option></select></label>
+    <label>Classificazione <select name="classification">{% for c in TLP %}<option>{{ c }}</option>{% endfor %}</select></label>
+    {% if templates|length > 1 %}<label>Template <select name="template">{% for n in templates %}<option{% if n == default_template %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>{% endif %}
+    <button class="main">Genera report</button>
+  </form>
+  {% if reports %}<div class="panel"><h2>Report generati</h2>
+  {% if changes %}<p><b>Cambiato dopo l'ultimo report</b></p><ul>{% for c in changes %}<li>{{ c }}</li>{% endfor %}</ul>{% else %}<p class="muted">Nessun cambiamento rilevante dopo l'ultimo report.</p>{% endif %}
+  <ul>{% for r in reports %}<li>{{ r.created_at[:16]|replace('T', ' ') }} UTC ({{ r.language }}): <a href="/reports/{{ r.id }}.html">HTML</a>, <a href="/reports/{{ r.id }}.pdf">PDF</a></li>{% endfor %}</ul></div>{% endif %}
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{
+ "auxiliary_scanner/http/log4shell_scanner": {
+  "type": "auxiliary",
+  "fullname": "auxiliary/scanner/http/log4shell_scanner",
+  "path": "/modules/auxiliary/scanner/http/log4shell_scanner.rb",
+  "references": [
+   "CVE-2021-44228",
+   "CVE-2021-45046",
+   "URL-https://attackerkb.com/topics/in9sPR2Bzt/cve-2021-44228-log4shell/rapid7-analysis",
+   "URL-https://logging.apache.org/log4j/2.x/security.html"
+  ],
+  "disclosure_date": "2021-12-09"
+ },
+ "exploit_linux/http/mobileiron_core_log4shell": {
+  "type": "exploit",
+  "fullname": "exploit/linux/http/mobileiron_core_log4shell",
+  "path": "/modules/exploits/linux/http/mobileiron_core_log4shell.rb",
+  "references": [
+   "CVE-2021-44228",
+   "URL-https://attackerkb.com/topics/in9sPR2Bzt/cve-2021-44228-log4shell/rapid7-analysis",
+   "URL-https://forums.ivanti.com/s/article/Security-Bulletin-CVE-2021-44228-Remote-code-injection-in-Log4j?language=en_US",
+   "URL-https://www.mandiant.com/resources/mobileiron-log4shell-exploitation"
+  ],
+  "disclosure_date": "2021-12-12"
+ },
+ "exploit_multi/http/log4shell_header_injection": {
+  "type": "exploit",
+  "fullname": "exploit/multi/http/log4shell_header_injection",
+  "path": "/modules/exploits/multi/http/log4shell_header_injection.rb",
+  "references": [
+   "CVE-2021-44228"
+  ],
+  "disclosure_date": "2021-12-09"
+ },
+ "exploit_multi/http/react2shell_unauth_rce_cve_2025_55182": {
+  "type": "exploit",
+  "fullname": "exploit/multi/http/react2shell_unauth_rce_cve_2025_55182",
+  "path": "/modules/exploits/multi/http/react2shell_unauth_rce_cve_2025_55182.rb",
+  "references": [
+   "CVE-2025-55182",
+   "EDB-52506",
+   "CVE-2025-66478",
+   "URL-https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
+   "URL-https://gist.github.com/maple3142/48bc9393f45e068cf8c90ab865c0f5f3",
+   "URL-https://www.vulncheck.com/blog/react2shell-beyond-nextjs"
+  ],
+  "disclosure_date": "2025-12-03"
+ },
+ "exploit_multi/http/ubiquiti_unifi_log4shell": {
+  "type": "exploit",
+  "fullname": "exploit/multi/http/ubiquiti_unifi_log4shell",
+  "path": "/modules/exploits/multi/http/ubiquiti_unifi_log4shell.rb",
+  "references": [
+   "CVE-2021-44228",
+   "URL-https://www.sprocketsecurity.com/blog/another-log4j-on-the-fire-unifi",
+   "URL-https://github.com/puzzlepeaches/Log4jUnifi",
+   "URL-https://community.ui.com/releases/UniFi-Network-Application-6-5-54/d717f241-48bb-4979-8b10-99db36ddabe1"
+  ],
+  "disclosure_date": "2021-12-09"
+ },
+ "exploit_multi/http/vmware_vcenter_log4shell": {
+  "type": "exploit",
+  "fullname": "exploit/multi/http/vmware_vcenter_log4shell",
+  "path": "/modules/exploits/multi/http/vmware_vcenter_log4shell.rb",
+  "references": [
+   "CVE-2021-44228",
+   "URL-https://attackerkb.com/topics/in9sPR2Bzt/cve-2021-44228-log4shell/rapid7-analysis",
+   "URL-https://www.vmware.com/security/advisories/VMSA-2021-0028.html",
+   "URL-https://twitter.com/w3bd3vil/status/1469814463414951937"
+  ],
+  "disclosure_date": "2021-12-09"
+ },
+ "post_windows/gather/hashdump": {
+  "type": "post",
+  "fullname": "post/windows/gather/hashdump",
+  "path": "/modules/post/windows/gather/hashdump.rb",
+  "references": [
+   "ATT&CK-T1003.002"
+  ],
+  "disclosure_date": null
+ }
+}

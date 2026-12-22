@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!uv.lock
+!vulnprio
+!config
+!templates
+**/__pycache__

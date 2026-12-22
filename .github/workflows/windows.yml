@@ -1,0 +1,111 @@
+# Prova su Windows veri ciò che fa chi scarica il progetto: git clone, avvia.cmd, uso con le fonti reali.
+name: Windows
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prova:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CARTELLA: C:\Prova con spazi\prova-win
+    steps:
+      - name: git clone
+        run: |
+          git clone --branch $env:GITHUB_REF_NAME "https://github.com/$env:GITHUB_REPOSITORY.git" $env:CARTELLA
+          (Get-CimInstance Win32_OperatingSystem).Caption
+      - name: Avvio con avvia.cmd su un PC senza uv
+        run: |
+          if (Get-Command uv -ErrorAction SilentlyContinue) { "uv era già presente" }
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            "winget assente su questa macchina: uv installato con pip"
+            python -m pip install --quiet uv
+          }
+          "S" | Set-Content "$env:RUNNER_TEMP\risposta.txt" -Encoding ascii
+          # Processo separato dal passaggio, altrimenti GitHub lo chiude alla fine del passaggio. Python si scarica, come su un PC che non lo ha.
+          @"
+          @set UV_PYTHON_PREFERENCE=only-managed
+          @"$env:CARTELLA\avvia.cmd" < "$env:RUNNER_TEMP\risposta.txt" > "$env:RUNNER_TEMP\avvio%1.txt" 2>&1
+          "@ | Set-Content "$env:RUNNER_TEMP\doppio-clic.cmd" -Encoding ascii
+          Invoke-CimMethod Win32_Process Create -Arguments @{ CommandLine = "cmd /c $env:RUNNER_TEMP\doppio-clic.cmd 1" } | Out-Null
+          foreach ($i in 1..120) {
+            Start-Sleep 5
+            try { Invoke-WebRequest http://localhost:8080/health -TimeoutSec 5 | Out-Null; "Risponde dopo $($i * 5) s"; exit 0 } catch {}
+          }
+          Get-Content "$env:RUNNER_TEMP\avvio1.txt"
+          exit 1
+      - name: Percorso di uv
+        run: |
+          "$env:LOCALAPPDATA\Microsoft\WinGet\Links", "$env:USERPROFILE\.local\bin" | Add-Content $env:GITHUB_PATH
+          "UV_SYSTEM_CERTS=1" | Add-Content $env:GITHUB_ENV
+      - name: Prove automatiche
+        working-directory: ${{ env.CARTELLA }}
+        run: |
+          $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
+          uv --version
+          uv run --frozen python -VV
+          uv run --frozen pytest -rs
+      - name: Prova completa con le fonti reali
+        working-directory: ${{ env.CARTELLA }}
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
+          uv run --frozen python tests\prova_completa.py "$env:RUNNER_TEMP\report"
+      - name: Secondo avvio rifiutato, chiusura forzata e riavvio
+        working-directory: ${{ env.CARTELLA }}
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $second = "" | cmd /c "avvia.cmd 2>&1" | Out-String
+          if ($second -notmatch "in uso") { $second; throw "il secondo avvio non è stato rifiutato" }
+          $before = (Invoke-RestMethod http://localhost:8080/health).vulnerabilities
+          Stop-Process -Force (Get-NetTCPConnection -LocalPort 8080 -State Listen).OwningProcess
+          Start-Sleep 10
+          $left = Get-CimInstance Win32_Process -Filter "Name like 'python%'" | Where-Object CommandLine -match "spawn_main|vulnprio"
+          if ($left) { $left | Select-Object ProcessId, CommandLine | Format-List; throw "la raccolta è rimasta accesa" }
+          Invoke-CimMethod Win32_Process Create -Arguments @{ CommandLine = "cmd /c $env:RUNNER_TEMP\doppio-clic.cmd 2" } | Out-Null
+          Start-Sleep 25
+          $after = (Invoke-RestMethod http://localhost:8080/health).vulnerabilities
+          "Vulnerabilità prima $before, dopo il riavvio $after"
+          if ($after -lt $before) { throw "dati persi" }
+          exit 0
+      - name: Componenti con vulnerabilità note
+        working-directory: ${{ env.CARTELLA }}
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
+          # CVE-2026-137940 (Pillow): senza correzione disponibile; riguarda ImageMath, che qui non è usato.
+          uv run --frozen pip-audit --ignore-vuln CVE-2026-137940
+      - name: CVE.org anche con il limite dell'API di GitHub esaurito
+        working-directory: ${{ env.CARTELLA }}
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
+          uv run --frozen python -c "from vulnprio import pipeline as p; from vulnprio.sources.http import client; p.LATEST_RELEASE = 'https://api.github.com/limite'; h = client(); g = h.get; h.get = lambda u: type('R', (), {'status_code': 403})() if u == p.LATEST_RELEASE else g(u); r = p._latest_release(h); print(r); assert r['assets']"
+      - name: Messaggi del sistema
+        if: always()
+        run: Get-Content "$env:RUNNER_TEMP\avvio*.txt" -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-${{ matrix.os }}
+          path: ${{ runner.temp }}/report
+  docker:
+    # Le macchine Windows di GitHub non avviano container Linux: qui si prova la stessa immagine usata da avvia-docker.cmd.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - run: git clone --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+      - run: cp .env.example .env && docker compose up -d --build
+      - run: pipx install uv && uv run --frozen python tests/prova_completa.py
+      - run: docker compose logs --tail 80
+        if: always()
