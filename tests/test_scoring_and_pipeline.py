@@ -211,3 +211,21 @@ def test_first_load_just_after_midnight(database, monkeypatch):
 def test_text_in_both_languages():
     assert context.TEXT["en"].keys() == context.TEXT["it"].keys()
     assert cvelist.severity(9.8) == "CRITICAL" and (FIXTURES / "kev.json").exists()
+
+
+def test_latest_release_without_api():
+    """Limite orario dell'API esaurito: etichetta e archivio si ricavano dalla pagina delle release."""
+    tag = "cve_2026-12-22_0000Z"
+
+    def answer(request):
+        path = request.url.path
+        if request.url.host == "api.github.com":
+            return httpx.Response(403)
+        if path.endswith("/releases/latest"):
+            return httpx.Response(302, headers={"Location": f"https://github.com/CVEProject/cvelistV5/releases/tag/{tag}"})
+        return httpx.Response(200 if "/tag/" in path or "2026-12-21_all" in path else 404)
+
+    with httpx.Client(transport=httpx.MockTransport(answer), follow_redirects=True) as http:
+        release = pipeline._latest_release(http)
+    assert release["tag_name"] == tag
+    assert release["assets"][0]["name"] == "2026-12-21_all_CVEs_at_midnight.zip.zip"

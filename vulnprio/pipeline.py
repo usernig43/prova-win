@@ -23,6 +23,7 @@ from .sources.http import NotModified, client, fetch
 
 log = logging.getLogger("vulnprio")
 RELEASES = "https://github.com/CVEProject/cvelistV5/releases/download"
+LATEST_PAGE = "https://github.com/CVEProject/cvelistV5/releases/latest"
 LATEST_RELEASE = "https://api.github.com/repos/CVEProject/cvelistV5/releases/latest"
 RECORD_URL = "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/{year}/{group}xxx/{id}.json"
 BASELINE_MAX_BYTES = 2_000_000_000
@@ -375,6 +376,24 @@ def delta_plan(cursor: str | None, latest: str) -> list[str] | None:
     return [_delta_url(d, "at_end_of_day") for d in days] + [_delta_url(latest[:10], latest[11:])]
 
 
+def _latest_release(http) -> dict:
+    """Ultima release di CVE.org: etichetta e file. Senza API se il limite orario di GitHub, condiviso da tutta una rete aziendale, è esaurito."""
+    response = http.get(LATEST_RELEASE)
+    if response.status_code not in (403, 429):
+        return response.raise_for_status().json()
+    log.info("cvelist: limite orario di api.github.com esaurito, uso la pagina delle release")
+    tag = http.head(LATEST_PAGE).raise_for_status().url.path.rsplit("/", 1)[-1]
+    assets = []
+    if re.match(r"cve_\d{4}-\d{2}-\d{2}_", tag):
+        day = date.fromisoformat(tag[4:14])
+        for archive_day in (day, day - timedelta(days=1)):
+            url = f"{RELEASES}/{tag}/{archive_day}_all_CVEs_at_midnight.zip.zip"
+            if http.head(url).is_success:
+                assets = [{"name": url.rsplit("/", 1)[-1], "browser_download_url": url}]
+                break
+    return {"tag_name": tag, "assets": assets}
+
+
 def sync_cvelist(http, tmp: Path) -> bool:
     name = "cvelist"
     with db.session() as conn:
@@ -384,7 +403,7 @@ def sync_cvelist(http, tmp: Path) -> bool:
         outdated = db.get_meta(conn, "record_version") != RECORD_VERSION
     cursor = state["cursor"] if state and not outdated else None
     try:
-        release = http.get(LATEST_RELEASE).raise_for_status().json()
+        release = _latest_release(http)
         match = re.fullmatch(r"cve_(\d{4}-\d{2}-\d{2})_(\d{4}Z|at_end_of_day)", release["tag_name"])
         if not match:
             raise ValueError(f"etichetta di release inattesa: {release['tag_name']}")
@@ -426,7 +445,7 @@ def _baseline(http, tmp: Path, day: str, signals: set[str]) -> tuple[int, str]:
         db.set_meta(conn, "baseline", "running")
     log.info("cvelist: primo caricamento, circa 700 MB da scaricare")
     outer = tmp / "baseline.zip"
-    tag = http.get(LATEST_RELEASE).raise_for_status().json()["assets"]
+    tag = _latest_release(http)["assets"]
     url = next(a["browser_download_url"] for a in tag if "_all_CVEs_at_midnight" in a["name"]) if any(
         "_all_CVEs_at_midnight" in a["name"] for a in tag) else (
         f"{RELEASES}/cve_{day}_2300Z/{day}_all_CVEs_at_midnight.zip.zip")

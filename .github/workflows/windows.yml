@@ -85,9 +85,12 @@ jobs:
           $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
           # CVE-2026-137940 (Pillow): senza correzione disponibile; riguarda ImageMath, che qui non è usato.
           uv run --frozen pip-audit --ignore-vuln CVE-2026-137940
-      - name: TEMP pdf
-        if: matrix.os == 'windows-11-arm'
-        run: '"PDF64:" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\report\report.pdf"))'
+      - name: CVE.org anche con il limite dell'API di GitHub esaurito
+        working-directory: ${{ env.CARTELLA }}
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $env:UV_PROJECT_ENVIRONMENT = "$env:RUNNER_TEMP\venv-prove"
+          uv run --frozen python -c "from vulnprio import pipeline as p; from vulnprio.sources.http import client; p.LATEST_RELEASE = 'https://api.github.com/limite'; h = client(); g = h.get; h.get = lambda u: type('R', (), {'status_code': 403})() if u == p.LATEST_RELEASE else g(u); r = p._latest_release(h); print(r); assert r['assets']"
       - name: Messaggi del sistema
         if: always()
         run: Get-Content "$env:RUNNER_TEMP\avvio*.txt" -ErrorAction SilentlyContinue
