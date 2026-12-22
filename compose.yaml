@@ -1,0 +1,49 @@
+# Avvio: docker compose up -d --build   poi apri http://localhost:8080
+name: vulnprio
+services:
+  app:
+    build: .
+    image: vulnprio:0.1.0
+    command: ["vulnprio", "serve"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 512m
+    environment: &env
+      REPORT_TEMPLATE: ${REPORT_TEMPLATE:-default}
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-60}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: localhost,127.0.0.1
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    # Solo da questo computer: l'interfaccia non ha un login.
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    volumes: &volumes
+      - data:/data
+      - ./templates:/app/templates:ro
+      - ./config:/app/config:ro
+    healthcheck:
+      test: ["CMD", "vulnprio", "healthcheck"]
+      interval: 30s
+      timeout: 6s
+      start_period: 20s
+  worker:
+    image: vulnprio:0.1.0
+    command: ["vulnprio", "worker"]
+    depends_on:
+      app: { condition: service_healthy }
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 1g
+    environment: *env
+    volumes: *volumes
+volumes:
+  data:

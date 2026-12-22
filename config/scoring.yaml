@@ -1,0 +1,49 @@
+# Modello di prioritizzazione v0.1 (bozza). Punteggio 0-100, ogni componente ha un massimo.
+# Tutti i pesi sono configurabili: il sistema mostra sempre il dettaglio "perché questo punteggio".
+components:
+  exploitation:        # sfruttamento in the wild (max 35)
+    max: 35
+    cisa_kev: 30
+    other_kev: 25        # elenco EUVD di ENISA
+    ssvc_active: 22      # CISA Vulnrichment SSVC Exploitation=active
+    ssvc_poc: 8          # SSVC Exploitation=poc
+    ransomware_known: 5
+  exploit_maturity:    # disponibilità di exploit pubblici (max 20) - si prende il valore più alto
+    max: 20
+    metasploit: 20
+    nuclei: 16
+    scanner: 16          # moduli Metasploit che verificano soltanto
+    exploitdb: 14
+    github_poc: 10
+    github_poc_popular: 13   # almeno 10 repository
+  epss:                # probabilità di sfruttamento a 30 giorni (max 20), per percentile
+    max: 20
+    bands: [[0.99, 20], [0.95, 15], [0.90, 10], [0.70, 5], [0.0, 0]]
+  severity:            # CVSS base (preferenza: 4.0 > 3.1; fonte: CNA > CISA ADP > NVD) (max 15)
+    max: 15
+  exposure:            # facilità di attacco massivo (max 10)
+    max: 10
+    automatable: 5       # SSVC Automatable=yes
+    network_noauth: 5    # AV:N + PR:N + UI:N
+tiers:                 # soglie e SLA suggeriti
+  - { id: P1, label: { en: "Act now", it: "Agire subito" }, min: 80, sla: { en: "4 days", it: "4 giorni" } }
+  - { id: P2, label: { en: "High", it: "Alta" }, min: 60, sla: { en: "10 days", it: "10 giorni" } }
+  - { id: P3, label: { en: "Medium", it: "Media" }, min: 40, sla: { en: "30 days", it: "30 giorni" } }
+  - { id: P4, label: { en: "Monitor", it: "Da monitorare" }, min: 0,  sla: { en: "regular cycle", it: "ciclo ordinario" } }
+overrides:
+  # regola di sicurezza: KEV + RCE non autenticata non scende mai sotto P1
+  kev_unauth_rce_min_tier: P1
+  # una CVE con sfruttamento confermato non finisce mai nel ciclo ordinario, anche se mancano altri dati
+  kev_min_tier: P2
+context:
+  # Rilevanza per il tuo ambiente: la lista globale resta completa, ma ciò che usi sale in cima.
+  # Fonti della corrispondenza: watchlist di vendor/prodotti, SBOM CycloneDX/SPDX, report Trivy/Grype.
+  watchlist_boost: 10      # punti aggiunti (tetto 100) se la CVE tocca un prodotto in uso
+  trend:
+    epss_jump: 5           # +5 se il percentile EPSS sale di almeno 20 punti in 7 giorni
+    poc_burst: 5           # +5 se compaiono 5 o più nuovi PoC in 48 ore
+candidates:
+  # Quali CVE entrano nella lista: quelle in KEV o con exploit pubblico ci sono sempre.
+  # Le altre solo se superano una di queste soglie. Abbassarle allunga la lista e il primo caricamento.
+  epss_percentile: 0.95
+  cvss_recent: { min: 9.0, days: 365 }   # gravi e recenti, anche senza exploit noti

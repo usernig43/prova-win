@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Fonti{% endblock %}
+{% block main %}
+<h1>Fonti</h1>
+<p class="lead">Se una fonte non risponde restano in uso i suoi ultimi dati validi.</p>
+<div class="scroll"><table><thead><tr><th>Fonte</th><th>Stato</th><th>Ultimo controllo riuscito (UTC)</th><th>Data dei dati</th><th class="num">Record</th></tr></thead><tbody>
+{% for s in sources %}<tr><td>{{ s.label }}</td><td>{{ {'ok': 'Aggiornata', 'warning': 'Da controllare', 'error': 'Non aggiornata', 'waiting': 'In attesa'}[s.status] }}{% if s.error %}<br><small class="muted">{{ s.error }}</small>{% endif %}</td><td>{{ (s.last_success or '–')[:16]|replace('T', ' ') }}</td><td>{{ s.data_date or '–' }}</td><td class="num">{{ '{:,}'.format(s.records or 0).replace(',', '.') }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="muted">Dagli elenchi di exploit si leggono solo metadati: nessun codice viene scaricato. Dati EPSS: FIRST.org. Catalogo KEV e Vulnrichment: CISA. Elenco EUVD: ENISA. Avvisi sui pacchetti: OSV.dev, con GitHub Advisory Database (CC BY 4.0). Record CVE: CVE Program.</p>
+{% endblock %}

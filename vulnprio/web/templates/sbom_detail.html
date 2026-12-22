@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}SBOM {{ sbom.name }}{% endblock %}
+{% block main %}
+<p><a href="/sbom">Tutti gli SBOM</a></p>
+<h1>{{ sbom.name }}</h1>
+<p class="lead">{{ sbom.components }} componenti confrontati con OSV e GitHub Advisory.{% if sbom.skipped %} Altri {{ sbom.skipped }} non sono confrontabili: verificali a parte.{% endif %}</p>
+{% if waiting %}<p class="note">{{ waiting }} CVE sono in arrivo da CVE.org: la priorità compare entro pochi minuti.</p>{% endif %}
+{% if rows %}<div class="scroll"><table class="list"><thead><tr><th>Priorità</th><th>Vulnerabilità</th><th>Componente</th><th>Versione corretta</th><th>Evidenze</th><th><span class="sr">Report</span></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{% if r.tier %}<span class="badge {{ r.tier }}">{{ r.tier }}</span> <b class="pts">{{ r.score }}</b>{% else %}<span class="muted">{{ {'CRITICAL': 'Critica', 'HIGH': 'Alta', 'MODERATE': 'Media', 'LOW': 'Bassa'}.get(r.severity, '–') }}</span>{% endif %}</td>
+<td>{% if r.tier %}<a href="/cve/{{ r.cve_id }}"><b>{{ r.cve_id }}</b></a>{% else %}<a href="https://osv.dev/vulnerability/{{ r.advisory }}" rel="noreferrer noopener"><b>{{ r.cve_id or r.advisory }}</b></a>{% endif %}<br>{{ r.title }}</td>
+<td>{{ r.component }} <b>{{ r.version }}</b><br><small class="muted">{{ r.ecosystem }}</small></td><td>{{ r.fixed or 'Non indicata' }}</td>
+<td class="ev">{% if r.kev or r.euvd %}<span class="ev1">Sfruttata</span>{% endif %}{% for e in (r.exploit_sources or '').split(',') if e %}<span>{{ EXPLOITS[e] }}</span>{% endfor %}</td>
+<td>{% if r.tier %}<form method="post" action="/cve/{{ r.cve_id }}/report" target="_blank"><button aria-label="Genera report per {{ r.cve_id }}">Genera report</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">Nessuna vulnerabilità nota per le versioni di questi componenti.</p>{% endif %}
+{% endblock %}

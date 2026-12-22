@@ -1,0 +1,140 @@
+# Template di report predefinito, senza brand.
+# Per personalizzarlo: copia l'intera cartella in templates/<nome>/, modifica qui e in style.css,
+# poi imposta REPORT_TEMPLATE=<nome> (o scegli il template dall'interfaccia).
+name: default
+version: 0.3.0
+context_schema: "1.0"        # versione del contratto dati (vedi examples/*.context.json)
+language: en                 # lingua dei report: en | it (etichette sotto)
+default_classification: "TLP:CLEAR"
+branding:
+  organization: ""           # vuoto = nessun brand
+  logo: ""                   # percorso relativo, es. assets/logo.svg
+  accent: "#0b5d63"
+  footer_note: ""            # vuoto = testo standard nella lingua del report
+sections:                    # ordine e attivazione delle sezioni
+  - summary
+  - priority
+  - details
+  - exploitation
+  - affected
+  - cvss
+  - findings
+  - actions
+  - sources
+  - timeline
+  - references
+labels:
+  en:
+    ransomware_values: { Known: known, Unknown: not known }
+    rejected: "This CVE was rejected by the CVE Program: do not use it to plan work."
+    raised: "The tier was raised above what the score alone would give: exploitation is confirmed."
+    confirmed_euvd: "Yes, confirmed by ENISA (EUVD)"
+    summary: Executive summary
+    priority: Why this is a priority
+    details: Vulnerability details
+    exploitation: Exploitation status
+    affected: Affected products
+    cvss: CVSS vector breakdown
+    findings: Key findings
+    actions: Recommended actions
+    remediation: Remediation
+    mitigation: Temporary mitigation
+    detection: Detection and hunting
+    sources: Source comparison
+    timeline: Timeline
+    references: References
+    product: Product
+    affected_versions: Affected versions
+    fixed_versions: Fixed versions
+    source: Source
+    what_it_says: What it reports
+    status: Status
+    poc_warning: "Public PoC code is untrusted. Never run it outside an isolated lab: fake PoCs carrying malware are common."
+    components: { exploitation: Exploitation in the wild, exploit_maturity: Public exploit maturity, epss: EPSS likelihood, severity: Technical severity, exposure: Mass-exploitation exposure, context: Your context and trend }
+    maturity_values: { weaponized: Weaponized, public: Public exploit or PoC, "detection only": Detection template only, none: None found }
+    epss_percentile: EPSS percentile
+    vendor_product: Vendor / product
+    rce: Remote code execution
+    "yes": "Yes"
+    no_auth: without authentication
+    not_indicated: Not indicated by the sources
+    weakness: Weakness
+    cvss_vector: CVSS vector
+    published_updated: Published / updated
+    description: Description
+    in_the_wild: Exploited in the wild
+    confirmed: Yes, confirmed by CISA KEV
+    single_source: Reported by a single source, to be confirmed
+    no_evidence: No evidence in the sources consulted
+    kev_added: Added
+    kev_due: US federal agencies must remediate by
+    ransomware: Ransomware use
+    maturity: Exploit maturity
+    repos: GitHub repositories reference this CVE
+    type: Type
+    exploit: Exploit / tool
+    no_opinion: no data
+    consistent: consistent
+    conflict: differs
+    tlp_clear: disclosure is not limited.
+    tlp_amber: share only within your organisation and with clients who need to know.
+    generated: Generated
+    model: priority model
+    footer_note: "Generated automatically from public threat intelligence sources. Validate before acting on production systems."
+  it:
+    ransomware_values: { Known: noto, Unknown: non noto }
+    rejected: "Questa CVE è stata ritirata dal CVE Program: non va usata per pianificare interventi."
+    raised: "La fascia è più alta di quella data dal solo punteggio: lo sfruttamento è confermato."
+    confirmed_euvd: "Sì, confermato da ENISA (EUVD)"
+    summary: Sintesi
+    priority: Perché è prioritaria
+    details: Dettagli della vulnerabilità
+    exploitation: Stato di sfruttamento
+    affected: Prodotti interessati
+    cvss: Dettaglio del vettore CVSS
+    findings: Punti chiave
+    actions: Azioni raccomandate
+    remediation: Correzione
+    mitigation: Mitigazione temporanea
+    detection: Rilevamento e hunting
+    sources: Confronto tra le fonti
+    timeline: Cronologia
+    references: Riferimenti
+    product: Prodotto
+    affected_versions: Versioni vulnerabili
+    fixed_versions: Versioni corrette
+    source: Fonte
+    what_it_says: Cosa riporta
+    status: Stato
+    poc_warning: "Il codice PoC pubblico non è affidabile. Non eseguirlo mai fuori da un laboratorio isolato: i PoC falsi con malware sono frequenti."
+    components: { exploitation: Sfruttamento reale, exploit_maturity: Maturità degli exploit pubblici, epss: Probabilità EPSS, severity: Gravità tecnica, exposure: Esposizione ad attacchi massivi, context: Il tuo contesto e tendenza }
+    maturity_values: { weaponized: Pronto all'uso, public: Exploit o PoC pubblico, "detection only": Solo template di rilevamento, none: Nessuno trovato }
+    epss_percentile: Percentile EPSS
+    vendor_product: Produttore / prodotto
+    rce: Esecuzione di codice da remoto
+    "yes": "Sì"
+    no_auth: senza autenticazione
+    not_indicated: Non indicato dalle fonti
+    weakness: Debolezza
+    cvss_vector: Vettore CVSS
+    published_updated: Pubblicata / aggiornata
+    description: Descrizione
+    in_the_wild: Sfruttamento reale
+    confirmed: Sì, confermato da CISA KEV
+    single_source: Segnalato da una sola fonte, da confermare
+    no_evidence: Nessuna evidenza nelle fonti consultate
+    kev_added: Inserita il
+    kev_due: scadenza per le agenzie federali USA
+    ransomware: Uso ransomware
+    maturity: Maturità degli exploit
+    repos: repository GitHub citano questa CVE
+    type: Tipo
+    exploit: Exploit / strumento
+    no_opinion: nessun dato
+    consistent: concorde
+    conflict: diverge
+    tlp_clear: la diffusione non è limitata.
+    tlp_amber: condividere solo all'interno dell'organizzazione e con i clienti che ne hanno necessità.
+    generated: Generato il
+    model: modello di priorità
+    footer_note: "Generato automaticamente da fonti pubbliche di threat intelligence. Verificare prima di intervenire su sistemi in produzione."

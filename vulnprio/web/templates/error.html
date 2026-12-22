@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Errore {{ code }}{% endblock %}
+{% block main %}<h1>{{ 'Pagina non trovata' if code == 404 else 'Operazione non riuscita' }}</h1><p>{{ message }}</p><p><a href="/">Torna all'elenco</a></p>{% endblock %}
